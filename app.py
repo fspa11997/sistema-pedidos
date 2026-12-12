@@ -1237,10 +1237,21 @@ def ver_factura(id):
     if not factura:
         return "Factura no encontrada o no pertenece a esta empresa", 404
 
+    # El nombre de la empresa se obtiene desde la empresa activa de la sesión.
+    conn = conectar()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT nombre FROM empresas WHERE id = %s", (empresa_id,))
+        fila_empresa = cur.fetchone()
+        nombre_empresa = fila_empresa["nombre"] if fila_empresa else "Empresa"
+    finally:
+        conn.close()
+
     return render_template(
         "factura.html",
         factura=factura,
-        detalles=detalles
+        detalles=detalles,
+        nombre_empresa=nombre_empresa
     )
 
 @app.route("/facturas")
