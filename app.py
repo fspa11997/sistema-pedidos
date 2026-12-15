@@ -1237,21 +1237,10 @@ def ver_factura(id):
     if not factura:
         return "Factura no encontrada o no pertenece a esta empresa", 404
 
-    # El nombre de la empresa se obtiene desde la empresa activa de la sesión.
-    conn = conectar()
-    try:
-        cur = conn.cursor()
-        cur.execute("SELECT nombre FROM empresas WHERE id = %s", (empresa_id,))
-        fila_empresa = cur.fetchone()
-        nombre_empresa = fila_empresa["nombre"] if fila_empresa else "Empresa"
-    finally:
-        conn.close()
-
     return render_template(
         "factura.html",
         factura=factura,
-        detalles=detalles,
-        nombre_empresa=nombre_empresa
+        detalles=detalles
     )
 
 @app.route("/facturas")
@@ -1434,6 +1423,87 @@ def crear_producto():
     finally:
         conn.close()
 
+    return redirect("/productos")
+
+
+@app.route("/editar_producto/<int:producto_id>", methods=["POST"])
+def editar_producto(producto_id):
+    if "usuario" not in session:
+        return redirect("/")
+
+    rol = str(session.get("rol", "")).strip().lower()
+    if rol not in ("admin", "owner_global"):
+        return "No tienes permiso para editar productos.", 403
+
+    empresa_id = session["empresa_id"]
+    nombre = request.form.get("nombre", "").strip()
+    codigo_barras = request.form.get("codigo_barras", "").strip()
+
+    if not nombre:
+        flash("El nombre del producto es obligatorio.", "error")
+        return redirect("/productos")
+
+    try:
+        precio_mayorista = float(request.form.get("precio_mayorista", ""))
+        precio_individual = float(request.form.get("precio_individual", ""))
+        precio_mostrador = float(request.form.get("precio_mostrador", ""))
+        costo = float(request.form.get("costo", "0") or 0)
+        if min(precio_mayorista, precio_individual, precio_mostrador, costo) < 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        flash("Los precios y el costo deben ser números iguales o mayores que cero.", "error")
+        return redirect("/productos")
+
+    conn = conectar()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("""
+            SELECT nombre, codigo_barras FROM productos
+            WHERE id=%s AND empresa_id=%s FOR UPDATE
+        """, (producto_id, empresa_id))
+        actual = cursor.fetchone()
+        if not actual:
+            flash("No se encontró el producto.", "error")
+            conn.rollback()
+            return redirect("/productos")
+
+        nombre_anterior, codigo_anterior = actual[0], actual[1]
+        if codigo_barras:
+            cursor.execute("""
+                SELECT 1 FROM productos
+                WHERE empresa_id=%s AND codigo_barras=%s AND id<>%s LIMIT 1
+            """, (empresa_id, codigo_barras, producto_id))
+            if cursor.fetchone():
+                conn.rollback()
+                flash("Ese código de barras ya está asignado a otro producto.", "error")
+                return redirect("/productos")
+
+        cursor.execute("""
+            UPDATE productos SET nombre=%s, codigo_barras=%s,
+                precio_mayorista=%s, precio_individual=%s,
+                precio_mostrador=%s, costo=%s
+            WHERE id=%s AND empresa_id=%s
+        """, (nombre, codigo_barras or None, precio_mayorista,
+              precio_individual, precio_mostrador, costo, producto_id, empresa_id))
+
+        # Mantener sincronizado el registro actual de inventario; no se altera el stock.
+        if codigo_anterior:
+            cursor.execute("""
+                UPDATE inventario SET producto=%s, codigo_barras=%s
+                WHERE empresa_id=%s AND codigo_barras=%s
+            """, (nombre, codigo_barras or None, empresa_id, codigo_anterior))
+        else:
+            cursor.execute("""
+                UPDATE inventario SET producto=%s, codigo_barras=%s
+                WHERE empresa_id=%s AND producto=%s AND (codigo_barras IS NULL OR codigo_barras='')
+            """, (nombre, codigo_barras or None, empresa_id, nombre_anterior))
+        conn.commit()
+        flash("Producto actualizado correctamente.", "success")
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
     return redirect("/productos")
 
 
