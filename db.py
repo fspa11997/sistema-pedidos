@@ -677,7 +677,7 @@ def obtener_productos(empresa_id, conn=None):
                precio_mostrador, costo, codigo_barras, empresa_id, activo, iva_porcentaje
         FROM productos
         WHERE empresa_id = %s
-          AND activo = TRUE
+          AND activo = 1
         ORDER BY id DESC
     """, (empresa_id,))
 
