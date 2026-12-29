@@ -650,21 +650,15 @@
       {% endfor %}
     {% endwith %}
 
-    <!-- RESUMEN DE CARTERA -->
-    {% set ns = namespace(total_fact=0, total_abon=0, total_sald=0) %}
-    {% for f in facturas %}
-      {% set ns.total_fact = ns.total_fact + (f.total or 0) %}
-      {% set ns.total_abon = ns.total_abon + (f.abono or 0) %}
-      {% set ns.total_sald = ns.total_sald + ((f.total or 0) - (f.abono or 0)) %}
-    {% endfor %}
-
+    <!-- RESUMEN DE CARTERA: solo admin y owner global -->
+    {% if puede_ver_resumen_cartera %}
     <section class="summary-grid">
       <div class="summary-card">
         <div class="summary-top">
           <small>Total facturado a crédito</small>
           <span class="summary-icon">🧾</span>
         </div>
-        <strong>${{ "{:,.0f}".format(ns.total_fact) }}</strong>
+        <strong>${{ "{:,.0f}".format(total_facturado or 0) }}</strong>
       </div>
 
       <div class="summary-card paid">
@@ -672,7 +666,7 @@
           <small>Total abonado recibido</small>
           <span class="summary-icon">✅</span>
         </div>
-        <strong>${{ "{:,.0f}".format(ns.total_abon) }}</strong>
+        <strong>${{ "{:,.0f}".format(total_abonado or 0) }}</strong>
       </div>
 
       <div class="summary-card debt">
@@ -680,9 +674,10 @@
           <small>Saldo total por cobrar</small>
           <span class="summary-icon">⏳</span>
         </div>
-        <strong>${{ "{:,.0f}".format(ns.total_sald) }}</strong>
+        <strong>${{ "{:,.0f}".format(total_deben or 0) }}</strong>
       </div>
     </section>
+    {% endif %}
 
     <!-- FILTROS -->
     <section class="card">

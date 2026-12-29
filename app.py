@@ -2077,17 +2077,20 @@ def cartera():
     conn = conectar()
     cursor = conn.cursor()
 
-    # Los totales generales se calculan en PostgreSQL, evitando descargar
-    # todas las facturas para sumarlas en Python.
-    cursor.execute("""
-        SELECT
-            COALESCE(SUM(total), 0) AS total_facturado,
-            COALESCE(SUM(abono), 0) AS total_abonado,
-            COALESCE(SUM(GREATEST(total - abono, 0)), 0) AS total_deben
-        FROM facturas
-        WHERE empresa_id = %s
-    """, (empresa_id,))
-    resumen = cursor.fetchone()
+    # Los indicadores financieros globales de cartera solo están disponibles
+    # para administradores y owner global. El vendedor no recibe estos totales.
+    puede_ver_resumen_cartera = session.get("rol") in ("admin", "owner_global")
+    resumen = {"total_facturado": 0, "total_abonado": 0, "total_deben": 0}
+    if puede_ver_resumen_cartera:
+        cursor.execute("""
+            SELECT
+                COALESCE(SUM(total), 0) AS total_facturado,
+                COALESCE(SUM(abono), 0) AS total_abonado,
+                COALESCE(SUM(GREATEST(total - abono, 0)), 0) AS total_deben
+            FROM facturas
+            WHERE empresa_id = %s
+        """, (empresa_id,))
+        resumen = cursor.fetchone()
 
     query = """
         SELECT *,
@@ -2144,7 +2147,8 @@ def cartera():
         facturas=facturas,
         total_facturado=resumen["total_facturado"] or 0,
         total_abonado=resumen["total_abonado"] or 0,
-        total_deben=resumen["total_deben"] or 0
+        total_deben=resumen["total_deben"] or 0,
+        puede_ver_resumen_cartera=puede_ver_resumen_cartera
     )
 
 
