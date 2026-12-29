@@ -1747,7 +1747,7 @@ def ventas():
                 cur.execute("UPDATE cuadres_caja SET estado='cerrado' WHERE id=%s",(cuadre['id'],))
                 cur.execute("UPDATE cajas SET estado='cerrada',cerrada_en=(NOW() AT TIME ZONE 'America/Bogota'),cerrada_por=%s WHERE id=%s",(usuario,caja['id']))
                 cur.execute("INSERT INTO cajas(empresa_id,estado,base_inicial,abierta_por) VALUES (%s,'abierta',0,%s)",(empresa_id,usuario))
-                conn.commit(); mensaje="Cierre guardado. Se abrió una caja nueva con base cero."
+                conn.commit(); mensaje="Jornada cerrada correctamente. La caja nueva queda habilitada para registrar el ingreso inicial de la próxima jornada."
             else: raise ValueError("Acción no válida.")
         cur.execute("SELECT * FROM cajas WHERE empresa_id=%s AND estado IN ('abierta','en_cuadre') ORDER BY id DESC LIMIT 1",(empresa_id,)); caja=cur.fetchone()
         if not caja:

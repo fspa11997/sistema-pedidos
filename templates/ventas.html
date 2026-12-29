@@ -752,7 +752,7 @@
     {% if admin and caja.estado == 'en_cuadre' %}
     <section class="card warn">
       <h2>🔒 Caja bloqueada en proceso de cuadre</h2>
-      <p>Verifica los valores registrados en el último conteo. Puedes agregar una observación final antes de cerrar el turno.</p>
+      <p>El cierre confirma los mismos valores registrados en el cuadre y da por terminada esta jornada. Después se habilita una caja nueva para registrar el ingreso inicial cuando comience la siguiente jornada.</p>
 
       <form method="post" id="formCerrarCaja">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -769,7 +769,7 @@
       </form>
 
       <div class="warn-actions">
-        <button class="btn red" type="submit" form="formCerrarCaja">Confirmar cierre y abrir caja nueva en $0</button>
+        <button class="btn red" type="submit" form="formCerrarCaja">Cerrar jornada y habilitar nueva caja</button>
         <button class="btn gray" type="submit" form="formCancelarCuadre">Cancelar cuadre y reabrir caja</button>
       </div>
     </section>
