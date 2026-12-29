@@ -387,7 +387,7 @@
       color: #334155;
       text-transform: capitalize;
     }
-    .status-badge.cerrado, .status-badge.cerrada {
+    .status-badge.cerrado, .status-badge.cerrada, .status-badge.cuadrado {
       background: var(--green-bg);
       color: #15803d;
     }
@@ -549,7 +549,7 @@
           <tbody>
             {% if consultado %}
               {% for q in cuadres %}
-              {% set st = (q.estado or '')|lower %}
+              {% set st = 'cuadrado' %}
               <tr>
                 <td class="cell-date">{{ q.fecha.strftime('%d/%m/%Y %H:%M') if q.fecha else '—' }}</td>
                 <td><span class="caja-pill">#{{ q.caja_id }}</span></td>
@@ -570,7 +570,7 @@
                   <span class="cnt">${{ '{:,.0f}'.format(q.contado_nequi or 0) }}</span>
                 </td>
                 <td>
-                  <span class="status-badge {{ st }}">{{ q.estado|replace('_',' ') }}</span>
+                  <span class="status-badge {{ st }}">Cuadrado</span>
                 </td>
               </tr>
               {% else %}
