@@ -1021,7 +1021,11 @@ def producto_foto(producto_id):
     conn.close()
     if not fila or not fila["foto"]:
         return "Sin foto", 404
-    return Response(bytes(fila["foto"]), mimetype=fila["foto_mimetype"] or "image/jpeg", headers={"Cache-Control":"no-store"})
+    return Response(
+        bytes(fila["foto"]),
+        mimetype=fila["foto_mimetype"] or "image/jpeg",
+        headers={"Cache-Control": "private, max-age=60"}
+    )
 
 @app.route("/subir_foto_producto/<int:producto_id>", methods=["POST"])
 def subir_foto_producto(producto_id):
@@ -1048,8 +1052,13 @@ def inventario_page():
     if "usuario" not in session:
         return redirect("/")
     empresa_id = session["empresa_id"]
-    productos = obtener_productos(empresa_id)
-    inventario = obtener_inventario(empresa_id)
+    # Reutilizar una sola conexión para las dos consultas de la página.
+    conn = conectar()
+    try:
+        productos = obtener_productos(empresa_id, conn=conn)
+        inventario = obtener_inventario(empresa_id, conn=conn)
+    finally:
+        conn.close()
     rol = str(session.get("rol", "")).strip().lower()
     puede_actualizar_inventario = rol in ("admin", "owner_global")
     return render_template(
@@ -1587,7 +1596,8 @@ def codigo_barras(codigo):
 
         return Response(
             contenido,
-            mimetype="image/svg+xml"
+            mimetype="image/svg+xml",
+            headers={"Cache-Control": "private, max-age=86400"}
         )
 
     except Exception as e:

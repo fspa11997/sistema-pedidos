@@ -873,7 +873,7 @@
                 <td>
                   {% set foto_id = fotos_por_nombre.get(item.producto) %}
                   {% if foto_id %}
-                    <img class="product-photo" src="{{ url_for('producto_foto', producto_id=foto_id) }}" alt="Foto de {{ item.producto }}" onclick="abrirFoto(this.src, this.alt)" onerror="this.style.display='none'" title="Toca para ampliar la foto">
+                    <img class="product-photo" src="{{ url_for('producto_foto', producto_id=foto_id) }}" alt="Foto de {{ item.producto }}" loading="lazy" decoding="async" onclick="abrirFoto(this.src, this.alt)" onerror="this.style.display='none'" title="Toca para ampliar la foto">
                   {% else %}
                     <span class="photo-empty">Sin foto</span>
                   {% endif %}
