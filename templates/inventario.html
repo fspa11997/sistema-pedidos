@@ -10,6 +10,8 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <!-- Precalienta la siguiente sección para reducir la espera al pasar a Productos. -->
+  <link rel="prefetch" href="/productos" as="document">
   <title>Inventario • ST Gestión</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

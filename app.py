@@ -3,6 +3,7 @@ import os
 import hmac
 import secrets
 import gzip
+from functools import lru_cache
 import psycopg2
 from datetime import datetime, date
 import barcode
@@ -1582,28 +1583,32 @@ def imprimir_codigo_barras(producto_id):
     return render_template("imprimir_codigo_barras.html", producto=producto)
 
 
+@lru_cache(maxsize=512)
+def _generar_svg_codigo_barras(codigo):
+    """Conserva en memoria los SVG más consultados para evitar regenerarlos."""
+    clase = barcode.get_barcode_class("code128")
+    codigo_barra = clase(codigo, writer=SVGWriter())
+    return codigo_barra.render({
+        "module_width": 0.30,
+        "module_height": 15,
+        "font_size": 10,
+        "text_distance": 4,
+        "quiet_zone": 4,
+        "write_text": True
+    })
+
+
 @app.route("/codigo_barras/<codigo>")
 def codigo_barras(codigo):
     try:
         if not codigo or not codigo.strip():
             return "Código vacío", 400
 
-        clase = barcode.get_barcode_class("code128")
-        codigo_barra = clase(codigo, writer=SVGWriter())
-
-        contenido = codigo_barra.render({
-            "module_width": 0.30,
-            "module_height": 15,
-            "font_size": 10,
-            "text_distance": 4,
-            "quiet_zone": 4,
-            "write_text": True
-        })
-
+        contenido = _generar_svg_codigo_barras(codigo)
         return Response(
             contenido,
             mimetype="image/svg+xml",
-            headers={"Cache-Control": "private, max-age=86400"}
+            headers={"Cache-Control": "private, max-age=604800, immutable"}
         )
 
     except Exception as e:
