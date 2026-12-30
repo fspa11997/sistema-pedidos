@@ -1564,7 +1564,7 @@ def imprimir_codigo_barras(producto_id):
     cursor.execute("""
         SELECT id, nombre, codigo_barras
         FROM productos
-        WHERE id = %s AND empresa_id = %s AND activo = TRUE
+        WHERE id = %s AND empresa_id = %s AND activo = 1
         LIMIT 1
     """, (producto_id, empresa_id))
     producto = cursor.fetchone()
@@ -1620,7 +1620,7 @@ def buscar_producto_codigo():
                precio_mayorista, precio_individual,
                precio_mostrador, costo
         FROM productos
-        WHERE codigo_barras = %s AND empresa_id = %s AND activo = TRUE
+        WHERE codigo_barras = %s AND empresa_id = %s AND activo = 1
         LIMIT 1
     """, (codigo, empresa_id))
     producto = cursor.fetchone()
