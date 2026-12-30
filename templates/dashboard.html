@@ -1341,16 +1341,8 @@
             </div>
 
             <div class="grid-12">
-              <div class="field col-4">
-                <label for="modoCliente">Tipo de cliente *</label>
-                <select id="modoCliente">
-                  <option value="registrado" selected>Cliente registrado</option>
-                  <option value="ocasional">Cliente ocasional (ingreso manual)</option>
-                </select>
-              </div>
-
-              <div class="field col-8" id="contenedorClienteRegistrado">
-                <label for="clienteSelect">🧍 Listado de clientes</label>
+              <div class="field col-6">
+                <label for="clienteSelect">🧍 Listado de clientes (opcional)</label>
                 <select id="clienteSelect">
                   <option value="">Seleccionar cliente...</option>
                   {% for c in clientes %}
@@ -1370,8 +1362,8 @@
               </div>
 
               <div class="field col-6">
-                <label id="labelNombreCliente" for="nombreClienteVenta">Nombre del cliente *</label>
-                <input type="text" id="nombreClienteVenta" name="cliente" placeholder="Nombre del cliente" required readonly>
+                <label>Nombre del cliente *</label>
+                <input type="text" name="cliente" placeholder="Escriba o seleccione el nombre del cliente" required autocomplete="name">
               </div>
 
               <div class="field col-3">
@@ -1555,43 +1547,9 @@
   </main>
 
   <script>
-    const modoCliente = document.getElementById("modoCliente");
-    const clienteSelect = document.getElementById("clienteSelect");
-    const nombreClienteVenta = document.getElementById("nombreClienteVenta");
-    const contenedorClienteRegistrado = document.getElementById("contenedorClienteRegistrado");
-
-    function actualizarModoCliente() {
-      const esOcasional = modoCliente.value === "ocasional";
-      contenedorClienteRegistrado.style.display = esOcasional ? "none" : "";
-      nombreClienteVenta.readOnly = !esOcasional;
-      nombreClienteVenta.placeholder = esOcasional
-        ? "Escribe el nombre del cliente ocasional"
-        : "Nombre del cliente";
-      document.getElementById("labelNombreCliente").textContent = esOcasional
-        ? "Nombre del cliente ocasional *"
-        : "Cliente seleccionado *";
-
-      if (esOcasional) {
-        // El cliente ocasional se captura en la venta y no se agrega al listado de clientes.
-        clienteSelect.value = "";
-        nombreClienteVenta.value = "";
-        ["direccion", "ciudad", "telefono", "identificacion"].forEach(nombre => {
-          document.querySelector(`[name='${nombre}']`).value = "";
-        });
-        document.querySelector("[name='tipo_id']").value = "cc";
-      } else {
-        nombreClienteVenta.value = "";
-        ["direccion", "ciudad", "telefono", "identificacion"].forEach(nombre => {
-          document.querySelector(`[name='${nombre}']`).value = "";
-        });
-      }
-    }
-
-    modoCliente.addEventListener("change", actualizarModoCliente);
-
-    clienteSelect.addEventListener("change", function() {
+    document.getElementById("clienteSelect").addEventListener("change", function() {
       let option = this.options[this.selectedIndex];
-      nombreClienteVenta.value = option.value || "";
+      document.querySelector("[name='cliente']").value = option.value || "";
       document.querySelector("[name='direccion']").value = option.dataset.direccion || "";
       document.querySelector("[name='ciudad']").value = option.dataset.ciudad || "";
       document.querySelector("[name='telefono']").value = option.dataset.telefono || "";
@@ -1599,8 +1557,6 @@
       document.querySelector("[name='identificacion']").value = option.dataset.identificacion || "";
       if (option.dataset.tipo_precio) document.getElementById("tipoPrecio").value = option.dataset.tipo_precio;
     });
-
-    actualizarModoCliente();
 
     window.onload = function() {
       const urlParams = new URLSearchParams(window.location.search);
