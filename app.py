@@ -920,7 +920,9 @@ def crear_factura_route():
         producto_db = cursor.fetchone()
 
         if not producto_db:
-            continue
+            conn.close()
+            flash(f"⚠️ No se encontró el producto '{producto}' en esta empresa. No se creó la factura.", "error")
+            return redirect("/dashboard")
 
         if tipo_precio == "mayorista":
             precio_unitario = producto_db["precio_mayorista"]
@@ -955,21 +957,25 @@ def crear_factura_route():
     # =========================
     # CREAR FACTURA
     # =========================
-    factura_id = crear_factura(
-        cliente=cliente_final,
-        direccion=direccion,
-        ciudad=ciudad,
-        telefono=telefono,
-        empresa_id=empresa_id,
-        productos=productos_factura,
-        tipo_precio=tipo_precio,
-        tipo_venta=tipo_venta,
-        plazo_pago=plazo_pago,
-        abono=abono,
-        domiciliario=domiciliario,
-        metodo_pago=metodo_pago,
-        usuario=session.get("usuario")
-    )
+    try:
+        factura_id = crear_factura(
+            cliente=cliente_final,
+            direccion=direccion,
+            ciudad=ciudad,
+            telefono=telefono,
+            empresa_id=empresa_id,
+            productos=productos_factura,
+            tipo_precio=tipo_precio,
+            tipo_venta=tipo_venta,
+            plazo_pago=plazo_pago,
+            abono=abono,
+            domiciliario=domiciliario,
+            metodo_pago=metodo_pago,
+            usuario=session.get("usuario")
+        )
+    except ValueError as e:
+        flash(f"⚠️ {e} No se creó la factura ni se registró el pedido.", "error")
+        return redirect("/dashboard")
 
     # =========================
     # CREAR PEDIDOS
@@ -1620,7 +1626,7 @@ def buscar_producto_codigo():
                precio_mayorista, precio_individual,
                precio_mostrador, costo
         FROM productos
-        WHERE codigo_barras = %s AND empresa_id = %s AND activo = 1
+        WHERE codigo_barras = %s AND empresa_id = %s AND activo = TRUE
         LIMIT 1
     """, (codigo, empresa_id))
     producto = cursor.fetchone()

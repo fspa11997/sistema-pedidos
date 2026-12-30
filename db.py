@@ -1108,6 +1108,47 @@ def crear_factura(
     else:
         caja_id = caja_activa["id"]
 
+    # Validar y bloquear el inventario antes de crear cualquier factura,
+    # movimiento de caja o registro de cartera. FOR UPDATE evita que dos
+    # ventas simultáneas consuman las mismas existencias.
+    cantidades_por_producto = {}
+    for item in productos:
+        nombre_producto = str(item.get("producto") or "").strip()
+        try:
+            cantidad_solicitada = int(item.get("cantidad") or 0)
+        except (TypeError, ValueError):
+            conn.rollback()
+            conn.close()
+            raise ValueError(f"La cantidad de '{nombre_producto}' no es válida.")
+        if not nombre_producto or cantidad_solicitada <= 0:
+            conn.rollback()
+            conn.close()
+            raise ValueError("Todos los productos deben tener una cantidad mayor que cero.")
+        cantidades_por_producto[nombre_producto] = cantidades_por_producto.get(nombre_producto, 0) + cantidad_solicitada
+
+    for nombre_producto, cantidad_solicitada in cantidades_por_producto.items():
+        cursor.execute("""
+            SELECT stock_unidades
+            FROM inventario
+            WHERE producto=%s AND empresa_id=%s
+            FOR UPDATE
+        """, (nombre_producto, empresa_id))
+        inventario = cursor.fetchone()
+        if not inventario:
+            conn.rollback()
+            conn.close()
+            raise ValueError(f"No se puede vender '{nombre_producto}': el producto no tiene registro de inventario.")
+
+        disponibles = int(inventario["stock_unidades"] or 0)
+        if disponibles <= 0:
+            conn.rollback()
+            conn.close()
+            raise ValueError(f"No se puede vender '{nombre_producto}': inventario en cero, no hay existencias disponibles.")
+        if cantidad_solicitada > disponibles:
+            conn.rollback()
+            conn.close()
+            raise ValueError(f"No hay existencias suficientes de '{nombre_producto}'. Disponibles: {disponibles}; solicitadas: {cantidad_solicitada}.")
+
     fecha = ahora()
 
     subtotal_factura = 0
@@ -1242,27 +1283,10 @@ def crear_factura(
         # =========================
 
         cursor.execute("""
-            SELECT stock_unidades
-            FROM inventario
+            UPDATE inventario
+            SET stock_unidades = stock_unidades - %s
             WHERE producto=%s AND empresa_id=%s
-        """, (p.get("producto"), empresa_id))
-
-        inv = cursor.fetchone()
-
-        if inv:
-            nuevas_unidades = max(
-                inv["stock_unidades"] - int(p.get("cantidad") or 0), 0
-            )
-
-            cursor.execute("""
-                UPDATE inventario
-                SET stock_unidades=%s
-                WHERE producto=%s AND empresa_id=%s
-            """, (
-                nuevas_unidades,
-                p.get("producto"),
-                empresa_id
-            ))
+        """, (cantidad, p.get("producto"), empresa_id))
 
     # =========================
     # CARTERA (CRÉDITO)
